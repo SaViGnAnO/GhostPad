@@ -64,8 +64,14 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-                <InfoBar x:Name="ErrorBar" Grid.Row="1" Severity="Error" IsOpen="False"
-                         IsClosable="True" Margin="0,0,0,16" />
+                <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,16">
+                    <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" IsClosable="True" />
+                    <InfoBar x:Name="UpdateBar" Severity="Informational" IsOpen="False" IsClosable="True">
+                        <InfoBar.ActionButton>
+                            <Button x:Name="InstallUpdateButton" Content="Install update" Click="InstallUpdate_Click" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                </StackPanel>
                 <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                     <Grid>
                         <StackPanel x:Name="ControllersPage" Spacing="20">
@@ -132,7 +138,7 @@
                                     <TextBlock Text="scripts\Install-GhostPad.ps1" FontFamily="Consolas" IsTextSelectionEnabled="True" />
                                     <TextBlock Text="XInput player indices are assigned by Windows, not by card order. The legacy DirectInput view combines both triggers onto one axis."
                                                Style="{StaticResource GhostPadMutedTextStyle}" />
-                                    <TextBlock Text="Closing this window does not stop the broker or automation. Stop the service gracefully to reset and remove live devices."
+                                    <TextBlock Text="Closing this window hides GhostPad in the system tray. Click its tray icon to reopen, or right-click and choose Exit GhostPad to quit settings. The broker and automation keep running. Stop the service gracefully to reset and remove live devices."
                                                Style="{StaticResource GhostPadMutedTextStyle}" />
                                 </StackPanel>
                             </Border>
@@ -143,6 +149,7 @@
                                     <Image Source="Assets/GhostPad.png" Width="64" Height="64" HorizontalAlignment="Left"
                                            AutomationProperties.Name="GhostPad logo" />
                                     <TextBlock Text="GhostPad" FontSize="26" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="AppVersionText" />
                                     <TextBlock Text="Virtual controllers. Real possibilities." FontSize="16" />
                                     <TextBlock Text="A local Windows controller broker with .NET and native C SDKs. Connect a virtual device and send buttons, sticks, triggers, and D-pad input programmatically."
                                                Style="{StaticResource GhostPadMutedTextStyle}" />
@@ -150,6 +157,8 @@
                                                Style="{StaticResource GhostPadMutedTextStyle}" />
                                     <TextBlock Text="Configuration: %ProgramData%\GhostPad\controllers.json&#x0a;UI diagnostics: %LocalAppData%\GhostPad"
                                                Style="{StaticResource GhostPadMutedTextStyle}" IsTextSelectionEnabled="True" />
+                                    <TextBlock x:Name="UpdateStatus" Text="Checking GitHub for updates..." TextWrapping="Wrap" />
+                                    <Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

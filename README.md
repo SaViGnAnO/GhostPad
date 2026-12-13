@@ -14,11 +14,11 @@ Provider restoration verifies the release archive SHA-256 in [provider.lock.json
 
 ## Installer releases
 
-Pushing a version tag such as `v0.1.0` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.1.0-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535.
+Pushing a version tag such as `v0.2.0` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.2.0-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535. Local builds use the version in [Directory.Build.props](Directory.Build.props); tagged builds override it with the tag version.
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 Download the setup EXE from GitHub Releases and run it on Windows 11 x64. It installs the settings app, broker service, native SDK files, and upstream license notices under Program Files, and adds a Start menu shortcut. The installer is **unsigned** and requires administrator approval; Windows may show a SmartScreen warning. Verify the downloaded checksum with `Get-FileHash -Algorithm SHA256`.
@@ -28,8 +28,8 @@ Setup defaults to the elevated account's Windows SID. If you provide another adm
 To build an installer locally, install Inno Setup 6, then run:
 
 ```powershell
-.\scripts\Build.ps1 -Version 0.1.0
-.\scripts\Build-Installer.ps1 -Version 0.1.0
+.\scripts\Build.ps1 -Version 0.2.0
+.\scripts\Build-Installer.ps1 -Version 0.2.0
 ```
 
 The EXE and checksum are written to `artifacts\installer`. Packaging does not install a driver or service on the build machine.
@@ -47,7 +47,19 @@ Installation explicitly uses HIDMaestro's local certificate/trust-store model, a
 
 For a different authorized user, pass `-UserSid` during installation. An existing service with a different binary path/SID is not overwritten.
 
-Controller configuration lives in `%ProgramData%\GhostPad\controllers.json`. Closing settings does not stop automation. Use Connect/Disconnect to manage live devices; Delete requires disconnection. Xbox is the only selectable profile in this release. Saved controllers are disconnected at service startup unless auto-connect was explicitly enabled.
+Controller configuration lives in `%ProgramData%\GhostPad\controllers.json`. GhostPad keeps an icon in the Windows system tray while settings is running. Closing the window (including Alt+F4) hides it to the tray without stopping automation. Click the tray icon or choose **Open GhostPad** from its right-click menu to reopen the same window; choose **Exit GhostPad** to quit settings. Exiting settings does not stop the broker or automation. Windows controls whether the icon appears directly on the taskbar or in the hidden-icons overflow; enable GhostPad under **Settings > Personalization > Taskbar > Other system tray icons** to keep it visible. This does not enable automatic startup at Windows sign-in.
+
+Use Connect/Disconnect to manage live devices; Delete requires disconnection. Xbox is the only selectable profile in this release. Saved controllers are disconnected at service startup unless auto-connect was explicitly enabled.
+
+## Updating
+
+Settings automatically checks the public `SaViGnAnO/GhostPad` GitHub repository's latest stable release when it starts and every six hours while running, including in the tray. Use **About GhostPad > Check for updates** to check again. A newer version appears in an update banner; nothing is downloaded or installed until you choose **Install update** and confirm.
+
+The updater downloads the Windows x64 setup executable and matching SHA-256 file over HTTPS from this repository's release assets. It checks the asset names, URLs, download sizes, and checksum before running anything. It rejects invalid version tags, incomplete releases, corrupt downloads, and installers larger than 512 MiB. Network and GitHub rate-limit failures are logged and shown in the About page; they do not interrupt the broker.
+
+After verification, settings closes and opens the installer with the current user's SID. Approve Windows' normal administrator prompt and retain the existing authorized SID in setup. Installation restarts the broker, temporarily disconnecting controllers; it is not an unattended background service update. Releases remain unsigned: a checksum detects corruption, not publisher identity, and the updater does not bypass SmartScreen or administrator approval. Downloads and installer logs are under `%LocalAppData%\GhostPad\Updates`.
+
+An older installed version without updater support (including `v0.1.0`) must first be upgraded manually.
 
 The settings UI follows the Windows light/dark/high-contrast theme. Its adaptive controller cards show connection and writer status, with settings and test input in expandable sections. Diagnostics and preview limitations have their own navigation page. Unsaved name/auto-connect edits survive status refreshes. Reset and test controls are unavailable while another writer owns a device; disconnect remains an explicit interruption action.
 

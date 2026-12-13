@@ -1,12 +1,13 @@
 param(
-    [string] $Version = '0.1.0'
+    [string] $Version
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$versionArguments = if ($Version) { @("-p:Version=$Version") } else { @() }
 Push-Location $root
 try {
     & "$PSScriptRoot\Restore-Provider.ps1"
-    dotnet build GhostPad.slnx -c Release "-p:Version=$Version" --nologo
+    dotnet build GhostPad.slnx -c Release @versionArguments --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Managed build failed.' }
     dotnet test tests\GhostPad.Tests\GhostPad.Tests.csproj -c Release --no-build --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
@@ -18,7 +19,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Native build failed: $arch" }
     }
     foreach ($project in @('Broker', 'Settings')) {
-        dotnet publish "src\GhostPad.$project\GhostPad.$project.csproj" -c Release -r win-x64 --self-contained true -o "artifacts\publish\$project" "-p:Version=$Version" --nologo
+        dotnet publish "src\GhostPad.$project\GhostPad.$project.csproj" -c Release -r win-x64 --self-contained true -o "artifacts\publish\$project" @versionArguments --nologo
         if ($LASTEXITCODE -ne 0) { throw "Publish failed: $project" }
     }
     Copy-Item .deps\provider\LICENSE artifacts\publish\Broker\HIDMaestro-LICENSE.txt -Force

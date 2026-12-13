@@ -1,7 +1,10 @@
+using H.NotifyIcon;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
+using GhostPad.Updates;
 
 namespace GhostPad.Settings;
 
@@ -10,33 +13,259 @@ public sealed partial class MainWindow : Window
     private GhostPadClient? _client;
     private readonly Dictionary<Guid, ControllerCard> _cards = [];
     private readonly DispatcherQueueTimer _timer;
+    private readonly TaskbarIcon _trayIcon;
     private CancellationTokenSource? _test;
+    private TaskCompletionSource? _actionCompletion;
     private bool _busy, _closed;
+    private bool _exitRequested, _allowClose;
+    private readonly HttpClient _updateHttp = new() { Timeout = TimeSpan.FromMinutes(10) };
+    private CancellationTokenSource _updateCancellation = new();
+    private readonly Version _version;
+    private readonly GitHubUpdateClient _updater;
+    private GhostPadUpdate? _availableUpdate;
+    private Task? _updateTask;
+    private ContentDialog? _updateDialog;
+    private bool _updateBusy;
+    private DateTimeOffset _nextUpdateCheck;
     private int _columns;
     private int _layoutCount = -1;
 
     public MainWindow()
     {
         InitializeComponent();
+        var assemblyVersion = typeof(MainWindow).Assembly.GetName().Version!;
+        _version = new(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build);
+        _updater = new(_updateHttp);
+        AppVersionText.Text = $"Version {_version}";
         Title = "GhostPad";
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "GhostPad.ico"));
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "GhostPad.ico");
+        AppWindow.SetIcon(iconPath);
         AppWindow.Resize(new(1180, 860));
         SystemBackdrop = new MicaBackdrop();
         Navigation.SelectedItem = ControllersItem;
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(2);
-        _timer.Tick += async (_, _) => { if (!_busy && !_closed) await RunAsync(RefreshAsync); };
+        _timer.Tick += async (_, _) =>
+        {
+            if (!_updateBusy && !_exitRequested && DateTimeOffset.UtcNow >= _nextUpdateCheck)
+                _updateTask = CheckForUpdatesAsync();
+            if (!_busy && !_closed) await RunAsync(RefreshAsync);
+        };
         _timer.Start();
         Activated += (_, e) =>
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated) _test?.Cancel();
         };
-        Closed += async (_, _) =>
+        var showCommand = new XamlUICommand { Label = "Open GhostPad" };
+        showCommand.ExecuteRequested += (_, _) => ShowWindow();
+        var exitCommand = new XamlUICommand { Label = "Exit GhostPad" };
+        exitCommand.ExecuteRequested += async (_, _) => await ExitAsync();
+        var trayMenu = new MenuFlyout();
+        trayMenu.Items.Add(new MenuFlyoutItem { Text = "Open GhostPad", Command = showCommand });
+        trayMenu.Items.Add(new MenuFlyoutSeparator());
+        trayMenu.Items.Add(new MenuFlyoutItem { Text = "Exit GhostPad", Command = exitCommand });
+        _trayIcon = new TaskbarIcon
         {
+            Icon = new System.Drawing.Icon(iconPath),
+            ToolTipText = "GhostPad",
+            LeftClickCommand = showCommand,
+            NoLeftClickDelay = true,
+            ContextFlyout = trayMenu
+        };
+        _trayIcon.ForceCreate(enablesEfficiencyMode: false);
+        Closed += (_, e) =>
+        {
+            if (!_allowClose)
+            {
+                e.Handled = true;
+                _test?.Cancel();
+                AppWindow.Hide();
+                return;
+            }
             _closed = true; _timer.Stop(); _test?.Cancel();
-            if (!_busy && _client != null) await _client.DisposeAsync();
         };
         DispatcherQueue.TryEnqueue(async () => await RunAsync(RefreshAsync));
+        DispatcherQueue.TryEnqueue(() => _updateTask = CheckForUpdatesAsync());
+    }
+
+    private void ShowWindow()
+    {
+        if (_closed) return;
+        AppWindow.Show();
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter &&
+            presenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized)
+            presenter.Restore();
+        Activate();
+    }
+
+    private async Task ExitAsync(string? installerPath = null)
+    {
+        if (_exitRequested || _closed) return;
+        _exitRequested = true;
+        _timer.Stop();
+        _test?.Cancel();
+        _updateDialog?.Hide();
+        _updateCancellation.Cancel();
+        try
+        {
+            if (installerPath == null && _updateTask != null) await _updateTask;
+            if (_actionCompletion != null) await _actionCompletion.Task;
+            if (_client != null)
+            {
+                await _client.DisposeAsync();
+                _client = null;
+            }
+            if (installerPath != null)
+            {
+                var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value
+                    ?? throw new InvalidOperationException("Unable to determine the authorized Windows user SID.");
+                var log = Path.Combine(Path.GetDirectoryName(installerPath)!, "setup.log");
+                var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installerPath)
+                {
+                    UseShellExecute = true,
+                    Arguments = $"/UserSid={sid} /LOG=\"{log}\""
+                }) ?? throw new InvalidOperationException("Windows did not start the update installer.");
+                process.Dispose();
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogFailure(ex);
+            System.Diagnostics.Trace.TraceError(ex.ToString());
+            _exitRequested = false;
+            _updateCancellation.Dispose();
+            _updateCancellation = new();
+            _timer.Start();
+            ShowWindow();
+            ErrorBar.Title = "Unable to exit GhostPad";
+            ErrorBar.Message = ex.Message;
+            ErrorBar.IsOpen = true;
+            return;
+        }
+        _trayIcon.Dispose();
+        _updateHttp.Dispose();
+        _updateCancellation.Dispose();
+        _allowClose = true;
+        Close();
+        Application.Current.Exit();
+    }
+
+    private void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_updateBusy && !_exitRequested) _updateTask = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        if (_updateBusy || _exitRequested) return;
+        _nextUpdateCheck = DateTimeOffset.UtcNow.AddHours(6);
+        _updateBusy = true;
+        CheckUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.IsEnabled = false;
+        UpdateStatus.Text = "Checking GitHub for updates...";
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_updateCancellation.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(20));
+            _availableUpdate = await _updater.CheckAsync(_version, timeout.Token);
+            if (_exitRequested) return;
+            UpdateBar.IsOpen = _availableUpdate != null;
+            if (_availableUpdate != null)
+            {
+                UpdateBar.Title = $"GhostPad {_availableUpdate.Version} is available";
+                UpdateBar.Message = "Install the update when you are ready. Administrator approval is required.";
+                UpdateStatus.Text = $"Update available: {_availableUpdate.Version}.";
+            }
+            else UpdateStatus.Text = "No newer stable release is available.";
+        }
+        catch (OperationCanceledException) when (_exitRequested) { }
+        catch (Exception ex)
+        {
+            App.LogFailure(ex);
+            if (!_exitRequested) UpdateStatus.Text = $"Unable to check for updates: {ex.Message}";
+        }
+        finally
+        {
+            _updateBusy = false;
+            if (!_exitRequested)
+            {
+                CheckUpdatesButton.IsEnabled = true;
+                InstallUpdateButton.IsEnabled = _availableUpdate != null;
+            }
+        }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy || _exitRequested || _availableUpdate == null) return;
+        var update = _availableUpdate;
+        _updateBusy = true;
+        CheckUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.IsEnabled = false;
+        try
+        {
+            _updateDialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = $"Install GhostPad {update.Version}?",
+                Content = "GhostPad will download and verify the release checksum, then close settings and open the unsigned setup executable. " +
+                    "Windows requires administrator approval. Installing restarts the broker and temporarily disconnects controllers. " +
+                    "Keep the authorized user SID shown by setup unchanged.",
+                PrimaryButtonText = "Download and install",
+                CloseButtonText = "Not now"
+            };
+            var result = await _updateDialog.ShowAsync();
+            _updateDialog = null;
+            if (result == ContentDialogResult.Primary && !_exitRequested)
+            {
+                _updateTask = DownloadAndInstallAsync(update);
+                await _updateTask;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogFailure(ex);
+            if (!_exitRequested)
+            {
+                UpdateBar.IsOpen = true;
+                UpdateBar.Title = "Unable to install update";
+                UpdateBar.Message = ex.Message;
+            }
+        }
+        finally
+        {
+            _updateDialog = null;
+            _updateBusy = false;
+            if (!_exitRequested)
+            {
+                CheckUpdatesButton.IsEnabled = true;
+                InstallUpdateButton.IsEnabled = _availableUpdate != null;
+            }
+        }
+    }
+
+    private async Task DownloadAndInstallAsync(GhostPadUpdate update)
+    {
+        try
+        {
+            UpdateBar.Title = $"Downloading GhostPad {update.Version}";
+            UpdateBar.Message = "Downloading and verifying the installer SHA-256 checksum...";
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GhostPad", "Updates", Guid.NewGuid().ToString("N"));
+            var installer = await _updater.DownloadAsync(update, folder, _updateCancellation.Token);
+            await ExitAsync(installer);
+        }
+        catch (OperationCanceledException) when (_exitRequested) { }
+        catch (Exception ex)
+        {
+            App.LogFailure(ex);
+            if (!_exitRequested)
+            {
+                UpdateBar.IsOpen = true;
+                UpdateBar.Title = "Unable to install update";
+                UpdateBar.Message = ex.Message;
+            }
+        }
     }
 
     private async Task EnsureClientAsync()
@@ -163,8 +392,9 @@ public sealed partial class MainWindow : Window
 
     private async Task RunAsync(Func<Task> action, bool clearError = false)
     {
-        if (_busy || _closed) return;
+        if (_busy || _closed || _exitRequested) return;
         _busy = true;
+        _actionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         BusyRing.Visibility = Visibility.Visible;
         BusyRing.IsActive = true;
         RefreshButton.IsEnabled = false;
@@ -193,12 +423,13 @@ public sealed partial class MainWindow : Window
         finally
         {
             _busy = false;
+            _actionCompletion.TrySetResult();
+            _actionCompletion = null;
             BusyRing.IsActive = false;
             BusyRing.Visibility = Visibility.Collapsed;
             RefreshButton.IsEnabled = true;
             AddButton.IsEnabled = _client != null && _cards.Count < 4;
             foreach (var card in _cards.Values) card.SetBusy(false);
-            if (_closed && _client != null) await _client.DisposeAsync();
         }
     }
 }

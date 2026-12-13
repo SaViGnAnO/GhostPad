@@ -5,6 +5,7 @@
     <Project Path="src/GhostPad.Core/GhostPad.Core.csproj" />
     <Project Path="src/GhostPad.Provider/GhostPad.Provider.csproj" />
     <Project Path="src/GhostPad.Sdk/GhostPad.Sdk.csproj" />
+    <Project Path="src/GhostPad.Updates/GhostPad.Updates.csproj" />
     <Project Path="src/GhostPad.Settings/GhostPad.Settings.csproj" />
   </Folder>
   <Folder Name="/tests/">

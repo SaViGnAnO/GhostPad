@@ -12,9 +12,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\GhostPad.Sdk\GhostPad.Sdk.csproj" />
+    <ProjectReference Include="..\GhostPad.Updates\GhostPad.Updates.csproj" />
+    <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <None Update="Assets\GhostPad.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\GhostPad.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Unpackaged WinUI's publish path omits app PRI/XBF resources (WindowsAppSDK #6720). -->
   <Target Name="PublishGhostPadXamlResources" AfterTargets="Publish">
