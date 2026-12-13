@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\GhostPad.Core\GhostPad.Core.csproj" />
+    <Reference Include="HIDMaestro.Core"><HintPath>..\..\.deps\provider\HIDMaestro.Core.dll</HintPath></Reference>
+  </ItemGroup>
+  <Target Name="RequireProvider" BeforeTargets="ResolveReferences" Condition="!Exists('$(MSBuildProjectDirectory)\..\..\.deps\provider\HIDMaestro.Core.dll')">
+    <Error Text="Run scripts\Restore-Provider.ps1 to restore the pinned provider." />
+  </Target>
+</Project>

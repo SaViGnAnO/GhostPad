@@ -1,0 +1,56 @@
+<Application
+    x:Class="GhostPad.Settings.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="GhostPadCanvasBrush" Color="#F5F6F8" />
+                    <SolidColorBrush x:Key="GhostPadCardBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="GhostPadBorderBrush" Color="#E4E6EB" />
+                    <SolidColorBrush x:Key="GhostPadMutedBrush" Color="#5D6470" />
+                    <SolidColorBrush x:Key="GhostPadIconBrush" Color="#EDF2FF" />
+                    <SolidColorBrush x:Key="GhostPadAccentBrush" Color="#4059AD" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBrush" Color="#17613E" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBackgroundBrush" Color="#EAF5EE" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="GhostPadCanvasBrush" Color="#191C22" />
+                    <SolidColorBrush x:Key="GhostPadCardBrush" Color="#23272F" />
+                    <SolidColorBrush x:Key="GhostPadBorderBrush" Color="#343A45" />
+                    <SolidColorBrush x:Key="GhostPadMutedBrush" Color="#ADB5C4" />
+                    <SolidColorBrush x:Key="GhostPadIconBrush" Color="#2C3550" />
+                    <SolidColorBrush x:Key="GhostPadAccentBrush" Color="#B0C2FF" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBrush" Color="#9EE0B5" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBackgroundBrush" Color="#263F33" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="GhostPadCanvasBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="GhostPadCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="GhostPadBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="GhostPadMutedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="GhostPadIconBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="GhostPadAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="GhostPadSuccessBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <Style x:Key="GhostPadCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource GhostPadCardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource GhostPadBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="24" />
+            </Style>
+            <Style x:Key="GhostPadMutedTextStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource GhostPadMutedBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="FontSize" Value="13" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

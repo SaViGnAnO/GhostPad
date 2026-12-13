@@ -1,0 +1,81 @@
+name: Build installer and release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate version tag
+        id: version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw 'Release tags must use vMAJOR.MINOR.PATCH, for example v0.1.0.'
+          }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $parsed = [version] $version
+          if ($parsed.Major -gt 65535 -or $parsed.Minor -gt 65535 -or $parsed.Build -gt 65535) {
+            throw 'Version components must be between 0 and 65535.'
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Build, test and publish
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: .\scripts\Build.ps1 -Version $env:RELEASE_VERSION
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+      - name: Build setup executable and checksum
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: .\scripts\Build-Installer.ps1 -Version $env:RELEASE_VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GhostPad-${{ github.ref_name }}-win-x64
+          path: artifacts\installer\*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GhostPad-${{ github.ref_name }}-win-x64
+          path: installer
+      - name: Verify checksum and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cd installer
+          sha256sum --check *.sha256
+          gh release create "$RELEASE_TAG" --verify-tag --title "GhostPad $RELEASE_TAG" \
+            --notes "Experimental Windows 11 x64 release. Run the setup EXE to install the settings app, GhostPad service, and HIDMaestro driver/local certificate. Setup requires administrator approval. If you elevate with a different account, enter your normal user's SID from whoami /user. The executable is unsigned. Shared provider drivers and controller configuration are retained on uninstall." \
+            *.exe *.sha256

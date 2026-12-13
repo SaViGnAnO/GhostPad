@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><ProjectReference Include="..\GhostPad.Contracts\GhostPad.Contracts.csproj" /></ItemGroup>
+</Project>

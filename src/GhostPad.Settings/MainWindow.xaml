@@ -1,0 +1,161 @@
+<Window
+    x:Class="GhostPad.Settings.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <NavigationView x:Name="Navigation" IsSettingsVisible="False"
+                        IsBackButtonVisible="Collapsed" PaneDisplayMode="Left"
+                        OpenPaneLength="208" CompactModeThresholdWidth="880"
+                        ExpandedModeThresholdWidth="1100"
+                        SelectionChanged="Navigation_SelectionChanged">
+            <NavigationView.PaneHeader>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="16,20,0,24">
+                    <Border Background="{ThemeResource GhostPadIconBrush}" CornerRadius="10" Width="40" Height="40">
+                        <Image Source="Assets/GhostPad.png" AutomationProperties.Name="GhostPad logo" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="GhostPad" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Virtual controllers" FontSize="10"
+                                   Foreground="{ThemeResource GhostPadMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </NavigationView.PaneHeader>
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="ControllersItem" Content="Controllers" Tag="controllers">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Diagnostics" Tag="diagnostics">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="Repair" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="About GhostPad" Tag="about">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="Help" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+            <NavigationView.PaneFooter>
+                <StackPanel Margin="20,16" Spacing="4">
+                    <TextBlock Text="LOCAL PREVIEW" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{ThemeResource GhostPadMutedBrush}" />
+                    <TextBlock Text="Xbox / XInput" FontSize="12" />
+                </StackPanel>
+            </NavigationView.PaneFooter>
+            <Grid Background="{ThemeResource GhostPadCanvasBrush}" Padding="28,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Margin="0,0,0,20" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="6">
+                        <TextBlock x:Name="PageTitle" Text="Controllers" FontSize="28" FontWeight="SemiBold" />
+                        <TextBlock x:Name="PageSubtitle" Text="Your virtual controllers, ready when you need them."
+                                   Style="{StaticResource GhostPadMutedTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ProgressRing x:Name="BusyRing" IsActive="False" Width="20" Height="20" Visibility="Collapsed" />
+                        <Button x:Name="RefreshButton" Click="Refresh_Click" ToolTipService.ToolTip="Refresh broker connection"
+                                AutomationProperties.Name="Refresh broker connection">
+                            <SymbolIcon Symbol="Refresh" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <InfoBar x:Name="ErrorBar" Grid.Row="1" Severity="Error" IsOpen="False"
+                         IsClosable="True" Margin="0,0,0,16" />
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                    <Grid>
+                        <StackPanel x:Name="ControllersPage" Spacing="20">
+                            <Border Style="{StaticResource GhostPadCardStyle}" Padding="20,16">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon x:Name="BrokerIcon" Glyph="&#xE753;" FontSize="14"
+                                                      Foreground="{ThemeResource GhostPadMutedBrush}" />
+                                            <TextBlock x:Name="BrokerStatus" Text="Connecting to broker..." FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="ControllerSummary" Text="Checking your saved controllers"
+                                                   Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    </StackPanel>
+                                    <Button x:Name="AddButton" Grid.Column="1" Style="{StaticResource AccentButtonStyle}"
+                                            Click="Add_Click" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <SymbolIcon Symbol="Add" />
+                                            <TextBlock Text="Add controller" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="EmptyState" Style="{StaticResource GhostPadCardStyle}" Visibility="Collapsed" Padding="32,48">
+                                <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="320">
+                                    <FontIcon Glyph="&#xE7FC;" FontSize="44" Foreground="{ThemeResource GhostPadAccentBrush}" />
+                                    <TextBlock Text="Your first controller awaits" FontSize="20" FontWeight="SemiBold"
+                                               TextAlignment="Center" />
+                                    <TextBlock Text="Add a virtual Xbox controller, connect it, then send input from your automation software."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" TextAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <Grid x:Name="ControllerGrid" ColumnSpacing="16" RowSpacing="16"
+                                  SizeChanged="ControllerGrid_SizeChanged" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0">
+                                <FontIcon Glyph="&#xE946;" FontSize="14" />
+                                <TextBlock Text="Input is system-wide. Four XInput slots are shared with physical controllers."
+                                           Style="{StaticResource GhostPadMutedTextStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel x:Name="DiagnosticsPage" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource GhostPadCardStyle}">
+                                <StackPanel Spacing="16">
+                                    <TextBlock Text="Connection and runtime" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="DiagnosticStatus" Text="Broker connection has not been checked."
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="Provider: HIDMaestro 2.4.1 (UMDF2)&#x0a;Profile: Xbox 360-compatible / XInput&#x0a;Transport: local named pipe&#x0a;Platform: Windows x64"
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    <TextBlock Text="These are the configured provider and transport. Driver/service health is reported through the broker connection."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <InfoBar Title="Preview limitations" IsOpen="True" IsClosable="False" Severity="Warning"
+                                     Message="Abrupt broker/driver-host crash recovery and latency release gates are not certified. Rapid state changes may be coalesced by HIDMaestro." />
+                            <Border Style="{StaticResource GhostPadCardStyle}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Troubleshooting" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="If the broker is unavailable, check the GhostPad Windows service. Initial setup requires an elevated PowerShell:"
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    <TextBlock Text="scripts\Install-GhostPad.ps1" FontFamily="Consolas" IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="XInput player indices are assigned by Windows, not by card order. The legacy DirectInput view combines both triggers onto one axis."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    <TextBlock Text="Closing this window does not stop the broker or automation. Stop the service gracefully to reset and remove live devices."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel x:Name="AboutPage" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource GhostPadCardStyle}">
+                                <StackPanel Spacing="16">
+                                    <Image Source="Assets/GhostPad.png" Width="64" Height="64" HorizontalAlignment="Left"
+                                           AutomationProperties.Name="GhostPad logo" />
+                                    <TextBlock Text="GhostPad" FontSize="26" FontWeight="SemiBold" />
+                                    <TextBlock Text="Virtual controllers. Real possibilities." FontSize="16" />
+                                    <TextBlock Text="A local Windows controller broker with .NET and native C SDKs. Connect a virtual device and send buttons, sticks, triggers, and D-pad input programmatically."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    <TextBlock Text="Local / personal-use preview. Xbox 360 emulation is provided by HIDMaestro 2.4.1. No cloud, process injection, or per-application input routing."
+                                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                                    <TextBlock Text="Configuration: %ProgramData%\GhostPad\controllers.json&#x0a;UI diagnostics: %LocalAppData%\GhostPad"
+                                               Style="{StaticResource GhostPadMutedTextStyle}" IsTextSelectionEnabled="True" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

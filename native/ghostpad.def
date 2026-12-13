@@ -1,0 +1,16 @@
+LIBRARY GhostPad.Native.dll
+EXPORTS
+    gp_open
+    gp_close
+    gp_last_error
+    gp_list
+    gp_create
+    gp_configure
+    gp_connect
+    gp_disconnect
+    gp_delete
+    gp_acquire
+    gp_submit
+    gp_release
+    gp_reset
+    gp_heartbeat

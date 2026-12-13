@@ -1,0 +1,11 @@
+{
+  "name": "HIDMaestro",
+  "version": "2.4.1",
+  "source": "https://github.com/hifihedgehog/HIDMaestro.git",
+  "commit": "7a37ededb72673d605317ffc554be0424e3412a4",
+  "release": "https://github.com/hifihedgehog/HIDMaestro/releases/download/v2.4.1/HIDMaestro-v2.4.1.zip",
+  "sha256": "5a1050fc071f1a0129edad3ac4d5772bdecb65f74a194c1667f60bb9fd16b9e8",
+  "architecture": "x64",
+  "profile": "xbox-360-wired",
+  "usbip": false
+}

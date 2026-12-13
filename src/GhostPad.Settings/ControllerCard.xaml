@@ -1,0 +1,100 @@
+<UserControl
+    x:Class="GhostPad.Settings.ControllerCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalContentAlignment="Stretch">
+    <Border Style="{StaticResource GhostPadCardStyle}" Padding="0">
+        <StackPanel>
+            <StackPanel Padding="24" Spacing="18">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{ThemeResource GhostPadIconBrush}" CornerRadius="12" Width="52" Height="52">
+                        <FontIcon Glyph="&#xE7FC;" Foreground="{ThemeResource GhostPadAccentBrush}" FontSize="26" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock x:Name="ControllerName" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="Xbox 360 / XInput" Style="{StaticResource GhostPadMutedTextStyle}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border x:Name="ConnectedBadge" Background="{ThemeResource GhostPadSuccessBackgroundBrush}"
+                            CornerRadius="5" Padding="8,4" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE73E;" FontSize="10" Foreground="{ThemeResource GhostPadSuccessBrush}" />
+                            <TextBlock Text="Connected" FontSize="12" Foreground="{ThemeResource GhostPadSuccessBrush}" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="DisconnectedBadge" BorderBrush="{ThemeResource GhostPadBorderBrush}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,4">
+                        <TextBlock Text="Disconnected" FontSize="12" Foreground="{ThemeResource GhostPadMutedBrush}" />
+                    </Border>
+                    <TextBlock x:Name="WriterStatus" VerticalAlignment="Center" Style="{StaticResource GhostPadMutedTextStyle}" />
+                </StackPanel>
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ConnectionButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch"
+                            Click="Connection_Click" />
+                    <Button x:Name="ResetButton" Grid.Column="1" Click="Reset_Click" Content="Reset input"
+                            ToolTipService.ToolTip="Release all controls when no automation writer owns this controller" />
+                </Grid>
+                <InfoBar x:Name="ControllerError" IsOpen="False" IsClosable="False" Severity="Error" />
+            </StackPanel>
+            <Expander x:Name="SettingsExpander" Header="Controller settings" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="16">
+                    <TextBox x:Name="NameBox" Header="Name" MaxLength="80" TextChanged="Draft_Changed" />
+                    <ComboBox Header="Emulated controller" SelectedIndex="0" IsEnabled="False"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Emulated controller type">
+                        <ComboBoxItem Content="Xbox 360-compatible / XInput" />
+                    </ComboBox>
+                    <TextBlock Text="Additional controller profiles are not available in this preview."
+                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                    <CheckBox x:Name="AutoConnectBox" Content="Connect when the broker starts"
+                              Checked="Draft_Changed" Unchecked="Draft_Changed" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="SaveButton" Content="Save changes" Click="Save_Click" IsEnabled="False" />
+                        <Button x:Name="DeleteButton" Grid.Column="1" Content="Delete" Click="Delete_Click"
+                                ToolTipService.ToolTip="Disconnect before deleting this controller configuration" />
+                    </Grid>
+                    <TextBlock Text="Controller ID" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ControllerId" FontSize="11" FontFamily="Consolas"
+                               IsTextSelectionEnabled="True" TextWrapping="Wrap"
+                               Foreground="{ThemeResource GhostPadMutedBrush}" />
+                    <TextBlock Text="XInput player index: not determined" Style="{StaticResource GhostPadMutedTextStyle}" />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Test input" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Send a brief input to this device. Your game may react."
+                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                    <Grid ColumnSpacing="8" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Button x:Name="TestAButton" Content="A button" Tag="a" Click="Test_Click" HorizontalAlignment="Stretch" />
+                        <Button x:Name="TestDPadButton" Grid.Column="1" Content="D-pad up" Tag="dpad" Click="Test_Click" HorizontalAlignment="Stretch" />
+                        <Button x:Name="TestStickButton" Grid.Row="1" Content="Left stick" Tag="stick" Click="Test_Click" HorizontalAlignment="Stretch" />
+                        <Button x:Name="TestTriggersButton" Grid.Row="1" Grid.Column="1" Content="Both triggers" Tag="triggers" Click="Test_Click" HorizontalAlignment="Stretch" />
+                    </Grid>
+                    <TextBlock x:Name="TestHint" Text="Each test lasts 500 ms and releases on focus loss."
+                               Style="{StaticResource GhostPadMutedTextStyle}" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+/.deps/
+/artifacts/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.log
