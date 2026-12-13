@@ -3,7 +3,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$versionArguments = if ($Version) { @("-p:Version=$Version") } else { @() }
+[string[]] $versionArguments = @()
+if ($Version) { $versionArguments = @("-p:Version=$Version") }
 Push-Location $root
 try {
     & "$PSScriptRoot\Restore-Provider.ps1"
