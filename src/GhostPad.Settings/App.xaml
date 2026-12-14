@@ -6,6 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Microsoft.UI.Xaml/DensityStyles/Compact.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
@@ -43,13 +44,13 @@
                 <Setter Property="Background" Value="{ThemeResource GhostPadCardBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource GhostPadBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="12" />
-                <Setter Property="Padding" Value="24" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16" />
             </Style>
             <Style x:Key="GhostPadMutedTextStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource GhostPadMutedBrush}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontSize" Value="12" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

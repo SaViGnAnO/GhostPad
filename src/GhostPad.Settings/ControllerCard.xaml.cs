@@ -35,7 +35,7 @@ public sealed partial class ControllerCard : UserControl
             ConnectedBadge.Visibility = controller.Connected ? Visibility.Visible : Visibility.Collapsed;
             DisconnectedBadge.Visibility = controller.Connected ? Visibility.Collapsed : Visibility.Visible;
             WriterStatus.Text = controller.HasWriter ? "Automation active" : "No active writer";
-            ConnectionButton.Content = controller.Connected ? "Disconnect" : "Connect controller";
+            ConnectionButton.Content = controller.Connected ? "Disconnect" : "Connect";
             AutomationProperties.SetName(ConnectionButton, $"{ConnectionButton.Content}: {controller.Name}");
             AutomationProperties.SetName(NameBox, $"Name for {controller.Name}");
             ControllerError.Message = controller.Error;

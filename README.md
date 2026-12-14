@@ -14,11 +14,11 @@ Provider restoration verifies the release archive SHA-256 in [provider.lock.json
 
 ## Installer releases
 
-Pushing a version tag such as `v0.2.0` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.2.0-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535. Local builds use the version in [Directory.Build.props](Directory.Build.props); tagged builds override it with the tag version.
+Pushing a version tag such as `v0.2.1` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.2.1-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535. Local builds use the version in [Directory.Build.props](Directory.Build.props); tagged builds override it with the tag version.
 
 ```powershell
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 Download the setup EXE from GitHub Releases and run it on Windows 11 x64. It installs the settings app, broker service, native SDK files, and upstream license notices under Program Files, and adds a Start menu shortcut. The installer is **unsigned** and requires administrator approval; Windows may show a SmartScreen warning. Verify the downloaded checksum with `Get-FileHash -Algorithm SHA256`.
@@ -28,8 +28,8 @@ Setup defaults to the elevated account's Windows SID. If you provide another adm
 To build an installer locally, install Inno Setup 6, then run:
 
 ```powershell
-.\scripts\Build.ps1 -Version 0.2.0
-.\scripts\Build-Installer.ps1 -Version 0.2.0
+.\scripts\Build.ps1 -Version 0.2.1
+.\scripts\Build-Installer.ps1 -Version 0.2.1
 ```
 
 The EXE and checksum are written to `artifacts\installer`. Packaging does not install a driver or service on the build machine.
@@ -61,7 +61,7 @@ After verification, settings closes and opens the installer with the current use
 
 An older installed version without updater support (including `v0.1.0`) must first be upgraded manually.
 
-The settings UI follows the Windows light/dark/high-contrast theme. Its adaptive controller cards show connection and writer status, with settings and test input in expandable sections. Diagnostics and preview limitations have their own navigation page. Unsaved name/auto-connect edits survive status refreshes. Reset and test controls are unavailable while another writer owns a device; disconnect remains an explicit interruption action.
+The settings UI uses compact Windows controls, a smaller default window, and reduced card padding and headings. It follows the Windows light/dark/high-contrast theme. Its adaptive controller cards show connection and writer status, with settings and test input in expandable sections. Diagnostics and preview limitations have their own navigation page. Unsaved name/auto-connect edits survive status refreshes. Reset and test controls are unavailable while another writer owns a device; disconnect remains an explicit interruption action.
 
 The custom ghost/gamepad icon is embedded in the settings executable and supplied to the window/taskbar. Its PNG and nine-resolution ICO assets are checked in under `src\GhostPad.Settings\Assets`; regenerate them on Windows with `scripts\Build-Icon.ps1`.
 

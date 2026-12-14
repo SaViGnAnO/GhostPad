@@ -10,6 +10,7 @@ namespace GhostPad.Settings;
 
 public sealed partial class MainWindow : Window
 {
+    private const double TwoColumnWidth = 680;
     private GhostPadClient? _client;
     private readonly Dictionary<Guid, ControllerCard> _cards = [];
     private readonly DispatcherQueueTimer _timer;
@@ -40,7 +41,7 @@ public sealed partial class MainWindow : Window
         Title = "GhostPad";
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "GhostPad.ico");
         AppWindow.SetIcon(iconPath);
-        AppWindow.Resize(new(1180, 860));
+        AppWindow.Resize(new(940, 640));
         SystemBackdrop = new MicaBackdrop();
         Navigation.SelectedItem = ControllersItem;
         _timer = DispatcherQueue.CreateTimer();
@@ -306,7 +307,7 @@ public sealed partial class MainWindow : Window
 
     private void ArrangeCards()
     {
-        var columns = ControllerGrid.ActualWidth >= 860 ? 2 : 1;
+        var columns = ControllerGrid.ActualWidth >= TwoColumnWidth ? 2 : 1;
         _layoutCount = _cards.Count;
         if (_columns != columns)
         {
@@ -330,7 +331,7 @@ public sealed partial class MainWindow : Window
 
     private void ControllerGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if ((e.NewSize.Width >= 860 ? 2 : 1) != _columns) ArrangeCards();
+        if ((e.NewSize.Width >= TwoColumnWidth ? 2 : 1) != _columns) ArrangeCards();
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -342,9 +343,9 @@ public sealed partial class MainWindow : Window
         PageTitle.Text = page switch { "diagnostics" => "Diagnostics", "about" => "About GhostPad", _ => "Controllers" };
         PageSubtitle.Text = page switch
         {
-            "diagnostics" => "Connection details, runtime information, and preview limitations.",
-            "about" => "A small, local bridge between your software and Windows games.",
-            _ => "Your virtual controllers, ready when you need them."
+            "diagnostics" => "Connection and provider details.",
+            "about" => "Local controller automation.",
+            _ => "Manage your virtual controllers."
         };
     }
 

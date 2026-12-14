@@ -5,49 +5,49 @@
     HorizontalContentAlignment="Stretch">
     <Border Style="{StaticResource GhostPadCardStyle}" Padding="0">
         <StackPanel>
-            <StackPanel Padding="24" Spacing="18">
-                <Grid ColumnSpacing="14">
+            <StackPanel Padding="12" Spacing="8">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Background="{ThemeResource GhostPadIconBrush}" CornerRadius="12" Width="52" Height="52">
-                        <FontIcon Glyph="&#xE7FC;" Foreground="{ThemeResource GhostPadAccentBrush}" FontSize="26" />
+                    <Border Background="{ThemeResource GhostPadIconBrush}" CornerRadius="6" Width="32" Height="32">
+                        <FontIcon Glyph="&#xE7FC;" Foreground="{ThemeResource GhostPadAccentBrush}" FontSize="18" />
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock x:Name="ControllerName" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="ControllerName" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="Xbox 360 / XInput" Style="{StaticResource GhostPadMutedTextStyle}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border x:Name="ConnectedBadge" Background="{ThemeResource GhostPadSuccessBackgroundBrush}"
-                            CornerRadius="5" Padding="8,4" Visibility="Collapsed">
+                            CornerRadius="4" Padding="6,2" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <FontIcon Glyph="&#xE73E;" FontSize="10" Foreground="{ThemeResource GhostPadSuccessBrush}" />
                             <TextBlock Text="Connected" FontSize="12" Foreground="{ThemeResource GhostPadSuccessBrush}" FontWeight="SemiBold" />
                         </StackPanel>
                     </Border>
                     <Border x:Name="DisconnectedBadge" BorderBrush="{ThemeResource GhostPadBorderBrush}"
-                            BorderThickness="1" CornerRadius="5" Padding="8,4">
+                            BorderThickness="1" CornerRadius="4" Padding="6,2">
                         <TextBlock Text="Disconnected" FontSize="12" Foreground="{ThemeResource GhostPadMutedBrush}" />
                     </Border>
                     <TextBlock x:Name="WriterStatus" VerticalAlignment="Center" Style="{StaticResource GhostPadMutedTextStyle}" />
                 </StackPanel>
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="8" HorizontalAlignment="Left">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="ConnectionButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch"
+                    <Button x:Name="ConnectionButton" Style="{StaticResource AccentButtonStyle}"
                             Click="Connection_Click" />
-                    <Button x:Name="ResetButton" Grid.Column="1" Click="Reset_Click" Content="Reset input"
+                    <Button x:Name="ResetButton" Grid.Column="1" Click="Reset_Click" Content="Reset" AutomationProperties.Name="Reset input"
                             ToolTipService.ToolTip="Release all controls when no automation writer owns this controller" />
                 </Grid>
                 <InfoBar x:Name="ControllerError" IsOpen="False" IsClosable="False" Severity="Error" />
             </StackPanel>
             <Expander x:Name="SettingsExpander" Header="Controller settings" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="16">
+                <StackPanel Spacing="8">
                     <TextBox x:Name="NameBox" Header="Name" MaxLength="80" TextChanged="Draft_Changed" />
                     <ComboBox Header="Emulated controller" SelectedIndex="0" IsEnabled="False"
                               HorizontalAlignment="Stretch" AutomationProperties.Name="Emulated controller type">
@@ -74,7 +74,7 @@
                 </StackPanel>
             </Expander>
             <Expander Header="Test input" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="8">
                     <TextBlock Text="Send a brief input to this device. Your game may react."
                                Style="{StaticResource GhostPadMutedTextStyle}" />
                     <Grid ColumnSpacing="8" RowSpacing="8">
