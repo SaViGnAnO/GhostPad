@@ -8,20 +8,23 @@ public sealed partial class ControllerCard : UserControl
 {
     private readonly MainWindow _window;
     private ControllerInfo _controller;
+    private bool _chatPadEnabled;
     private bool _updating, _busy;
 
-    public ControllerCard(MainWindow window, ControllerInfo controller)
+    public ControllerCard(MainWindow window, ControllerInfo controller, bool chatPadEnabled)
     {
         _window = window;
         _controller = controller;
         InitializeComponent();
-        Update(controller, true);
+        Update(controller, chatPadEnabled, true);
     }
 
-    public void Update(ControllerInfo controller, bool initialize = false)
+    public void Update(ControllerInfo controller, bool chatPadEnabled, bool initialize = false)
     {
         var draftUnchanged = NameBox.Text == _controller.Name && AutoConnectBox.IsChecked == _controller.AutoConnect;
+        var chatPadDraftUnchanged = ChatPadBox.IsChecked == _chatPadEnabled;
         _controller = controller;
+        _chatPadEnabled = chatPadEnabled;
         _updating = true;
         try
         {
@@ -30,6 +33,7 @@ public sealed partial class ControllerCard : UserControl
                 NameBox.Text = controller.Name;
                 AutoConnectBox.IsChecked = controller.AutoConnect;
             }
+            if (initialize || chatPadDraftUnchanged) ChatPadBox.IsChecked = chatPadEnabled;
             ControllerName.Text = controller.Name;
             ControllerId.Text = controller.Id.ToString();
             ConnectedBadge.Visibility = controller.Connected ? Visibility.Visible : Visibility.Collapsed;
@@ -58,6 +62,8 @@ public sealed partial class ControllerCard : UserControl
         DeleteButton.IsEnabled = !_busy && !_controller.Connected;
         SaveButton.IsEnabled = !_busy &&
             (NameBox.Text != _controller.Name || AutoConnectBox.IsChecked != _controller.AutoConnect);
+        ChatPadBox.IsEnabled = !_busy && !_controller.Connected;
+        SaveChatPadButton.IsEnabled = !_busy && !_controller.Connected && ChatPadBox.IsChecked != _chatPadEnabled;
         var canTest = !_busy && _controller.Connected && !_controller.HasWriter;
         foreach (var button in new[] { TestAButton, TestDPadButton, TestStickButton, TestTriggersButton })
             button.IsEnabled = canTest;
@@ -82,6 +88,9 @@ public sealed partial class ControllerCard : UserControl
 
     private async void Save_Click(object sender, RoutedEventArgs e) =>
         await _window.RunActionAsync(client => client.ConfigureAsync(_controller.Id, NameBox.Text, AutoConnectBox.IsChecked == true), "Saving changes...");
+
+    private async void SaveChatPad_Click(object sender, RoutedEventArgs e) =>
+        await _window.RunActionAsync(client => client.ConfigureChatPadAsync(_controller.Id, ChatPadBox.IsChecked == true), "Saving chat pad setting...");
 
     private async void Reset_Click(object sender, RoutedEventArgs e) =>
         await _window.RunActionAsync(client => client.ResetAsync(_controller.Id), "Resetting input...");

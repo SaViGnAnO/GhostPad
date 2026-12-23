@@ -60,7 +60,8 @@ void transfer(HANDLE pipe, uint8_t* data, DWORD length, bool write) {
     }
 }
 response call(gp_client client, uint8_t op, gp_id id = {}, const gp_writer* writer = nullptr,
-              const gp_state* state = nullptr, const char* name = "", bool autoConnect = false) {
+              const gp_state* state = nullptr, const char* name = "", bool autoConnect = false,
+              const gp_chatpad_state* chatpad = nullptr) {
     if (!client) throw std::runtime_error("Client is null.");
     std::lock_guard guard(client->gate);
     if (client->broken) throw std::runtime_error("Connection failed; open a new client.");
@@ -73,6 +74,10 @@ response call(gp_client client, uint8_t op, gp_id id = {}, const gp_writer* writ
     request.put(state->left_x); request.put(state->left_y); request.put(state->right_x); request.put(state->right_y);
     request.put(state->left_trigger); request.put(state->right_trigger);
     request.text(name); request.put<uint8_t>(autoConnect ? 1 : 0);
+    if (op == 14) {
+        request.put(chatpad->modifiers);
+        for (auto key : chatpad->keys) request.put(key);
+    }
     try {
         auto size = static_cast<int32_t>(request.data.size());
         transfer(client->pipe, reinterpret_cast<uint8_t*>(&size), sizeof(size), true);
@@ -153,6 +158,20 @@ int32_t gp_configure(gp_client client, gp_id controller, const char* name, int32
     if (!name) return fail(GP_INVALID_ARGUMENT, "Name is null.");
     return protect([&]() { return call(client, 11, controller, nullptr, nullptr, name, autoConnect != 0).code; });
 }
+int32_t gp_chatpad_enabled(gp_client client, gp_id controller, int32_t* enabled) {
+    if (!enabled) return fail(GP_INVALID_ARGUMENT, "Chat pad status output is null.");
+    return protect([&]() -> int32_t {
+        auto r = call(client, 12, controller);
+        if (r.code) return r.code;
+        if (r.message == "enabled") *enabled = 1;
+        else if (r.message == "disabled") *enabled = 0;
+        else throw std::runtime_error("Invalid chat pad status.");
+        return GP_OK;
+    });
+}
+int32_t gp_configure_chatpad(gp_client client, gp_id controller, int32_t enabled) {
+    return protect([&]() { return call(client, 13, controller, nullptr, nullptr, "", enabled != 0).code; });
+}
 int32_t gp_connect(gp_client client, gp_id controller) { return protect([&]() { return call(client, 4, controller).code; }); }
 int32_t gp_disconnect(gp_client client, gp_id controller) { return protect([&]() { return call(client, 5, controller).code; }); }
 int32_t gp_delete(gp_client client, gp_id controller) { return protect([&]() { return call(client, 3, controller).code; }); }
@@ -173,6 +192,19 @@ int32_t gp_submit(gp_client client, gp_writer* writer, const gp_state* state) {
     return protect([&]() -> int32_t {
         if (writer->sequence == std::numeric_limits<uint64_t>::max()) return fail(GP_STALE_SEQUENCE, "Sequence exhausted.");
         ++writer->sequence; return call(client, 8, writer->controller, writer, state).code;
+    });
+}
+int32_t gp_submit_chatpad(gp_client client, gp_writer* writer, const gp_chatpad_state* state) {
+    if (!writer || !state) return fail(GP_INVALID_ARGUMENT, "Writer or chat pad state is null.");
+    for (size_t i = 0; i < 6; ++i) {
+        const auto key = state->keys[i];
+        if (key && (key < 4 || key > 0xdd)) return fail(GP_INVALID_ARGUMENT, "Invalid HID keyboard usage.");
+        for (size_t j = 0; j < i; ++j)
+            if (key && key == state->keys[j]) return fail(GP_INVALID_ARGUMENT, "Duplicate HID keyboard usage.");
+    }
+    return protect([&]() -> int32_t {
+        if (writer->sequence == std::numeric_limits<uint64_t>::max()) return fail(GP_STALE_SEQUENCE, "Sequence exhausted.");
+        ++writer->sequence; return call(client, 14, writer->controller, writer, nullptr, "", false, state).code;
     });
 }
 int32_t gp_release(gp_client client, gp_writer* writer) {

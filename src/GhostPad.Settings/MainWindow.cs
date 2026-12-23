@@ -287,10 +287,11 @@ public sealed partial class MainWindow : Window
         }
         foreach (var controller in controllers)
         {
-            if (_cards.TryGetValue(controller.Id, out var card)) card.Update(controller);
+            var chatPadEnabled = await _client.IsChatPadEnabledAsync(controller.Id);
+            if (_cards.TryGetValue(controller.Id, out var card)) card.Update(controller, chatPadEnabled);
             else
             {
-                card = new(this, controller);
+                card = new(this, controller, chatPadEnabled);
                 _cards.Add(controller.Id, card);
                 ControllerGrid.Children.Add(card);
             }

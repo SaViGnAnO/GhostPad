@@ -19,6 +19,8 @@ typedef struct {
     uint8_t dpad;
     float left_x, left_y, right_x, right_y, left_trigger, right_trigger;
 } gp_state;
+/* HID Keyboard/Keypad usages; zero is an empty slot. Modifiers use HID bits 0-7. */
+typedef struct { uint8_t modifiers, keys[6]; } gp_chatpad_state;
 typedef struct {
     gp_id id, generation;
     char name[321];
@@ -48,11 +50,14 @@ GP_API const char* gp_last_error(void);
 GP_API int32_t gp_list(gp_client client, gp_controller* controllers, uint32_t capacity, uint32_t* count);
 GP_API int32_t gp_create(gp_client client, const char* name, int32_t auto_connect, gp_id* controller);
 GP_API int32_t gp_configure(gp_client client, gp_id controller, const char* name, int32_t auto_connect);
+GP_API int32_t gp_chatpad_enabled(gp_client client, gp_id controller, int32_t* enabled);
+GP_API int32_t gp_configure_chatpad(gp_client client, gp_id controller, int32_t enabled);
 GP_API int32_t gp_connect(gp_client client, gp_id controller);
 GP_API int32_t gp_disconnect(gp_client client, gp_id controller);
 GP_API int32_t gp_delete(gp_client client, gp_id controller);
 GP_API int32_t gp_acquire(gp_client client, gp_id controller, gp_writer* writer);
 GP_API int32_t gp_submit(gp_client client, gp_writer* writer, const gp_state* state);
+GP_API int32_t gp_submit_chatpad(gp_client client, gp_writer* writer, const gp_chatpad_state* state);
 GP_API int32_t gp_release(gp_client client, gp_writer* writer);
 GP_API int32_t gp_reset(gp_client client, gp_writer* writer);
 /* Call at least every 250 ms while idle. Submit also renews the one-second lease. */

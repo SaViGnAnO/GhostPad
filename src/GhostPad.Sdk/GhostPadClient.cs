@@ -19,6 +19,18 @@ public sealed class GhostPadClient : IAsyncDisposable
     public Task<Response> ConfigureAsync(Guid id, string name, bool autoConnect, CancellationToken cancellation = default) =>
         SendAsync(new(Operation.Configure, id, Name: name, AutoConnect: autoConnect), cancellation);
     public Task<Response> ResetAsync(Guid id, CancellationToken cancellation = default) => SendAsync(new(Operation.Reset, id), cancellation);
+    public async Task<bool> IsChatPadEnabledAsync(Guid id, CancellationToken cancellation = default)
+    {
+        var response = await SendAsync(new(Operation.ChatPadStatus, id), cancellation);
+        return response.Message switch
+        {
+            "enabled" => true,
+            "disabled" => false,
+            _ => throw new InvalidDataException("Invalid chat pad status.")
+        };
+    }
+    public Task<Response> ConfigureChatPadAsync(Guid id, bool enabled, CancellationToken cancellation = default) =>
+        SendAsync(new(Operation.ConfigureChatPad, id, AutoConnect: enabled), cancellation);
 
     public async Task<ControllerWriter> AcquireAsync(Guid id, CancellationToken cancellation = default)
     {
@@ -91,6 +103,18 @@ public sealed class ControllerWriter : IAsyncDisposable
         finally { _gate.Release(); }
     }
     public Task ResetAsync(CancellationToken cancellation = default) => SubmitAsync(default, cancellation);
+    public async Task SubmitChatPadAsync(ChatPadState state, CancellationToken cancellation = default)
+    {
+        state.Validate();
+        await _gate.WaitAsync(cancellation);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (Failure != null) throw new IOException("Writer heartbeat failed.", Failure);
+            await _client.SendAsync(new(Operation.SubmitChatPad, _id, _lease, _generation, ++_sequence, ChatPad: state), cancellation);
+        }
+        finally { _gate.Release(); }
+    }
     public async Task PressAsync(Buttons buttons, TimeSpan duration, CancellationToken cancellation = default)
     {
         if (duration <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(duration));

@@ -8,6 +8,7 @@ public sealed class HidMaestroProvider : IControllerProvider
 {
     private readonly HMContext _context = new(HMBackend.Umdf2);
     private readonly HMProfile _profile;
+    private readonly HMProfile _chatPadProfile;
     private readonly object _gate = new();
 
     public HidMaestroProvider()
@@ -15,25 +16,34 @@ public sealed class HidMaestroProvider : IControllerProvider
         _context.LoadDefaultProfiles();
         _profile = _context.GetProfile("xbox-360-wired")
             ?? throw new InvalidOperationException("Pinned Xbox profile is missing.");
+        _chatPadProfile = new HMProfileBuilder().Id("ghostpad-chat-pad").Name("GhostPad Chat Pad")
+            .Vendor("GhostPad").Vid(0xBEEF).Pid(0xF0B3).ProductString("GhostPad Chat Pad")
+            .ManufacturerString("GhostPad").Type("keyboard").Connection("usb")
+            .FromDescriptorBuilder(new HidDescriptorBuilder().Keyboard()).Build();
     }
     public bool IsInstalled => _context.IsDriverInstalled;
     public void Install() => _context.InstallDriver();
 
-    public IControllerDevice Connect(Guid id)
+    public IControllerDevice Connect(Guid id, bool chatPadEnabled = false)
     {
         lock (_gate)
         {
             if (!IsInstalled) throw new GhostPadException(ErrorCode.ProviderFailure, "HIDMaestro is not installed. Run the elevated setup step.");
             var controller = _context.CreateController(_profile, "GhostPad:" + id.ToString("N"), HMBackend.Umdf2);
+            HMController? keyboard = null;
             try
             {
-                var device = new Device(controller);
+                if (chatPadEnabled)
+                    keyboard = _context.CreateController(_chatPadProfile, "GhostPad:ChatPad:" + id.ToString("N"), HMBackend.Umdf2);
+                var device = new Device(controller, keyboard);
                 device.Submit(default);
+                if (keyboard != null) device.SubmitChatPad(default);
                 return device;
             }
             catch
             {
-                controller.Dispose();
+                try { keyboard?.Dispose(); }
+                finally { controller.Dispose(); }
                 throw;
             }
         }
@@ -43,16 +53,26 @@ public sealed class HidMaestroProvider : IControllerProvider
     private sealed class Device : IControllerDevice
     {
         private readonly HMController _controller;
+        private readonly HMController? _keyboard;
         private readonly ConcurrentQueue<OutputReport> _output = new();
         private int _count;
         private int _overflow;
         private HMGamepadState _state;
 
-        public Device(HMController controller)
+        public Device(HMController controller, HMController? keyboard)
         {
             _controller = controller;
+            _keyboard = keyboard;
             _state.Axes = HMGamepadStateHelpers.StandardAxes(controller.Profile);
             controller.OutputReceived += OnOutput;
+        }
+        public void SubmitChatPad(ChatPadState state)
+        {
+            state.Validate();
+            if (_keyboard == null) throw new GhostPadException(ErrorCode.InvalidArgument, "Chat pad is not enabled.");
+            HMKey[] keys = [(HMKey)state.Key1, (HMKey)state.Key2, (HMKey)state.Key3,
+                (HMKey)state.Key4, (HMKey)state.Key5, (HMKey)state.Key6];
+            _keyboard.SubmitKeyboard((HMKeyModifiers)state.Modifiers, keys);
         }
         private void OnOutput(HMController controller, HMOutputPacket packet)
         {
@@ -93,7 +113,8 @@ public sealed class HidMaestroProvider : IControllerProvider
         public void Dispose()
         {
             _controller.OutputReceived -= OnOutput;
-            _controller.Dispose();
+            try { _keyboard?.Dispose(); }
+            finally { _controller.Dispose(); }
         }
     }
 }
