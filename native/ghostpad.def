@@ -6,11 +6,14 @@ EXPORTS
     gp_list
     gp_create
     gp_configure
+    gp_chatpad_enabled
+    gp_configure_chatpad
     gp_connect
     gp_disconnect
     gp_delete
     gp_acquire
     gp_submit
+    gp_submit_chatpad
     gp_release
     gp_reset
     gp_heartbeat

@@ -66,6 +66,17 @@ public sealed class ControllerManager : IDisposable
             Expire(e);
             switch (request.Operation)
             {
+                case Operation.ChatPadStatus:
+                    return new(ErrorCode.Success, Message: e.Configuration.ChatPadEnabled ? "enabled" : "disabled");
+                case Operation.ConfigureChatPad:
+                    if (e.Device != null) throw new GhostPadException(ErrorCode.InvalidArgument, "Disconnect before changing the chat pad setting.");
+                    lock (_gate)
+                    {
+                        var updated = e.Configuration with { ChatPadEnabled = request.AutoConnect };
+                        _store.Save(_entries.Values.Select(x => ReferenceEquals(x, e) ? updated : x.Configuration).ToArray());
+                        e.Configuration = updated;
+                    }
+                    break;
                 case Operation.Configure:
                     ValidateName(request.Name);
                     lock (_gate)
@@ -86,7 +97,7 @@ public sealed class ControllerManager : IDisposable
                 case Operation.Connect:
                     if (e.Device == null)
                     {
-                        e.Device = _provider.Connect(e.Configuration.Id);
+                        e.Device = _provider.Connect(e.Configuration.Id, e.Configuration.ChatPadEnabled);
                         e.Generation = Guid.NewGuid(); e.Error = "";
                     }
                     break;
@@ -96,7 +107,7 @@ public sealed class ControllerManager : IDisposable
                 case Operation.Acquire:
                     RequireDevice(e);
                     if (e.Lease != Guid.Empty) throw new GhostPadException(ErrorCode.WriterBusy, "Another writer owns this controller.");
-                    e.Device!.Submit(default);
+                    ResetDevice(e);
                     e.Lease = Guid.NewGuid(); e.Owner = session; e.Sequence = 0;
                     e.Heartbeat = _clock.GetTimestamp(); e.Error = "";
                     return new(ErrorCode.Success, Lease: e.Lease, Generation: e.Generation);
@@ -106,6 +117,16 @@ public sealed class ControllerManager : IDisposable
                     if (request.Sequence <= e.Sequence)
                         throw new GhostPadException(ErrorCode.StaleSequence, "State sequence must increase.");
                     e.Device!.Submit(request.State); e.Sequence = request.Sequence;
+                    e.Heartbeat = _clock.GetTimestamp();
+                    break;
+                case Operation.SubmitChatPad:
+                    RequireLease(e, request, session);
+                    if (!e.Configuration.ChatPadEnabled)
+                        throw new GhostPadException(ErrorCode.InvalidArgument, "Chat pad is not enabled for this controller.");
+                    request.ChatPad.Validate();
+                    if (request.Sequence <= e.Sequence)
+                        throw new GhostPadException(ErrorCode.StaleSequence, "State sequence must increase.");
+                    e.Device!.SubmitChatPad(request.ChatPad); e.Sequence = request.Sequence;
                     e.Heartbeat = _clock.GetTimestamp();
                     break;
                 case Operation.Heartbeat:
@@ -118,7 +139,7 @@ public sealed class ControllerManager : IDisposable
                 case Operation.Reset:
                     RequireDevice(e);
                     if (e.Lease != Guid.Empty) RequireLease(e, request, session);
-                    e.Device!.Submit(default);
+                    ResetDevice(e);
                     break;
                 default:
                     throw new GhostPadException(ErrorCode.ProtocolError, "Unsupported operation.");
@@ -156,8 +177,13 @@ public sealed class ControllerManager : IDisposable
     }
     private static void ResetLease(Entry e)
     {
-        e.Device?.Submit(default);
+        if (e.Device != null) ResetDevice(e);
         e.Lease = Guid.Empty; e.Owner = Guid.Empty; e.Sequence = 0;
+    }
+    private static void ResetDevice(Entry e)
+    {
+        try { e.Device!.Submit(default); }
+        finally { if (e.Configuration.ChatPadEnabled) e.Device!.SubmitChatPad(default); }
     }
     private static void RequireDevice(Entry e)
     {

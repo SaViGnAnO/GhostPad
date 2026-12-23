@@ -19,6 +19,12 @@ public static class Wire
         w.Write(request.State.LeftX); w.Write(request.State.LeftY); w.Write(request.State.RightX); w.Write(request.State.RightY);
         w.Write(request.State.LeftTrigger); w.Write(request.State.RightTrigger);
         WriteText(w, request.Name); w.Write(request.AutoConnect);
+        if (request.Operation == Operation.SubmitChatPad)
+        {
+            w.Write((byte)request.ChatPad.Modifiers);
+            w.Write(request.ChatPad.Key1); w.Write(request.ChatPad.Key2); w.Write(request.ChatPad.Key3);
+            w.Write(request.ChatPad.Key4); w.Write(request.ChatPad.Key5); w.Write(request.ChatPad.Key6);
+        }
         return stream.ToArray();
     }
 
@@ -34,8 +40,11 @@ public static class Wire
         var state = new GamepadState((Buttons)r.ReadUInt32(), (DPad)r.ReadByte(),
             r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         var name = ReadText(r); var autoConnect = r.ReadBoolean();
+        var chatPad = operation == Operation.SubmitChatPad
+            ? new ChatPadState((ChatPadModifiers)r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte())
+            : default;
         if (stream.Position != stream.Length) throw new InvalidDataException("Trailing request bytes.");
-        return new(operation, id, lease, generation, sequence, state, name, autoConnect);
+        return new(operation, id, lease, generation, sequence, state, name, autoConnect, chatPad);
     }
 
     public static byte[] Encode(Response response)

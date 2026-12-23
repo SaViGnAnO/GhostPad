@@ -14,11 +14,11 @@ Provider restoration verifies the release archive SHA-256 in [provider.lock.json
 
 ## Installer releases
 
-Pushing a version tag such as `v0.2.1` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.2.1-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535. Local builds use the version in [Directory.Build.props](Directory.Build.props); tagged builds override it with the tag version.
+Pushing a version tag such as `v0.3.0` triggers [the release workflow](.github/workflows/release.yml). It builds and tests GhostPad on Windows, publishes the self-contained x64 applications, and compiles an Inno Setup installer. Only a successful build produces a GitHub release containing `GhostPad-0.3.0-win-x64-Setup.exe` and its SHA-256 checksum. Tags must use `vMAJOR.MINOR.PATCH` with numeric components from 0 to 65535. Local builds use the version in [Directory.Build.props](Directory.Build.props); tagged builds override it with the tag version.
 
 ```powershell
-git tag v0.2.1
-git push origin v0.2.1
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 Download the setup EXE from GitHub Releases and run it on Windows 11 x64. It installs the settings app, broker service, native SDK files, and upstream license notices under Program Files, and adds a Start menu shortcut. The installer is **unsigned** and requires administrator approval; Windows may show a SmartScreen warning. Verify the downloaded checksum with `Get-FileHash -Algorithm SHA256`.
@@ -28,8 +28,8 @@ Setup defaults to the elevated account's Windows SID. If you provide another adm
 To build an installer locally, install Inno Setup 6, then run:
 
 ```powershell
-.\scripts\Build.ps1 -Version 0.2.1
-.\scripts\Build-Installer.ps1 -Version 0.2.1
+.\scripts\Build.ps1 -Version 0.3.0
+.\scripts\Build-Installer.ps1 -Version 0.3.0
 ```
 
 The EXE and checksum are written to `artifacts\installer`. Packaging does not install a driver or service on the build machine.
@@ -50,6 +50,8 @@ For a different authorized user, pass `-UserSid` during installation. An existin
 Controller configuration lives in `%ProgramData%\GhostPad\controllers.json`. GhostPad keeps an icon in the Windows system tray while settings is running. Closing the window (including Alt+F4) hides it to the tray without stopping automation. Click the tray icon or choose **Open GhostPad** from its right-click menu to reopen the same window; choose **Exit GhostPad** to quit settings. Exiting settings does not stop the broker or automation. Windows controls whether the icon appears directly on the taskbar or in the hidden-icons overflow; enable GhostPad under **Settings > Personalization > Taskbar > Other system tray icons** to keep it visible. This does not enable automatic startup at Windows sign-in.
 
 Use Connect/Disconnect to manage live devices; Delete requires disconnection. Xbox is the only selectable profile in this release. Saved controllers are disconnected at service startup unless auto-connect was explicitly enabled.
+
+In controller settings, enable **companion chat pad keyboard** and save while the controller is disconnected. Connecting then creates a separate virtual HID keyboard for that controller; disconnecting removes it. It is not a physically attached Xbox chat pad and applications cannot associate its keyboard events with an XInput player. Keyboard input is system-wide and goes to the active Windows input context, not specifically to a game. The option defaults off.
 
 ## Updating
 
@@ -89,6 +91,18 @@ await writer.ResetAsync();
 
 The SDK renews exclusive input ownership every 250 ms. Read `writer.Failure` to detect heartbeat/output-handler failures; subsequent submissions and disposal surface that failure. Dispose writers before clients. `PressAsync` sends a complete state, holds it for the requested duration, and resets on cancellation; it does not merge another concurrently submitted state.
 
+With the companion chat pad enabled before connecting, the same exclusive writer can submit complete keyboard states:
+
+```csharp
+// HID keyboard usage 0x04 is A. This is a key command, not text injection;
+// the active keyboard layout and Caps Lock determine the resulting character.
+await writer.SubmitChatPadAsync(new ChatPadState(ChatPadModifiers.LeftShift, Key1: 0x04));
+await Task.Delay(100);
+await writer.SubmitChatPadAsync(default); // release all chat pad keys
+```
+
+`IsChatPadEnabledAsync` and `ConfigureChatPadAsync` query and change the saved option; changing it requires disconnection. A chat pad state holds up to six distinct HID Keyboard/Keypad usages (0x04–0xDD) and eight modifier bits. Each submission replaces the keyboard state without changing the gamepad state. `writer.ResetAsync()` and `PressAsync` reset only the gamepad; submit a default chat pad state to release keys. Releasing the writer, session loss, lease expiry, controller disconnect, and broker shutdown attempt to release both. These safeguards require a healthy broker; crash recovery and keyboard delivery to a particular application are not certified.
+
 Sticks accept finite `[-1,1]` values with positive Y up. Triggers accept `[0,1]`. D-pad has neutral and eight directions. Names use positional face buttons; `South` means Xbox A. Unsupported buttons, invalid values, stale sequences/generations, and conflicting writers produce typed errors. Guide/PS and advanced controller features are not advertised.
 
 ## Native C ABI
@@ -96,6 +110,8 @@ Sticks accept finite `[-1,1]` values with positive Y up. Triggers accept `[0,1]`
 Use [native/ghostpad.h](native/ghostpad.h), the matching architecture's `GhostPad.Native.lib`, and deploy `GhostPad.Native.dll` beside your executable. Builds are under `artifacts\native-x64\Release` and `artifacts\native-Win32\Release`. Structs use the compiler's default packing; callers must not change packing. `gp_id` is the 16-byte Windows/.NET GUID layout, not network byte order.
 
 Open a client, create/list controllers, connect, acquire a `gp_writer`, and call `gp_submit`. Submit renews ownership; call `gp_heartbeat` every 250 ms while idle. It returns captured output into a caller-owned buffer (capacity 64 recommended). `gp_release` resets controls. Check every return value and call `gp_last_error()` for details. Do not reuse a writer after release/disconnection, use a handle after close, or close a handle concurrently with an outstanding operation. Calls on one live handle are serialized.
+
+Use `gp_chatpad_enabled` and `gp_configure_chatpad` for the saved companion-keyboard option, and `gp_submit_chatpad` with a `gp_chatpad_state` to set or release keys. Keyboard and gamepad submissions share the writer sequence and lease. `gp_reset` resets only the gamepad; submit an all-zero chat pad state to release keyboard keys.
 
 `GhostPad.Native.Sample.exe` lists configuration. Its explicit `--smoke` option creates a temporary device, presses A briefly, resets, and removes the configuration.
 

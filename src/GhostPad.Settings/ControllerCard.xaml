@@ -57,6 +57,11 @@
                                Style="{StaticResource GhostPadMutedTextStyle}" />
                     <CheckBox x:Name="AutoConnectBox" Content="Connect when the broker starts"
                               Checked="Draft_Changed" Unchecked="Draft_Changed" />
+                    <CheckBox x:Name="ChatPadBox" Content="Enable companion chat pad keyboard"
+                              Checked="Draft_Changed" Unchecked="Draft_Changed" />
+                    <TextBlock Text="Creates a separate system-wide virtual keyboard, not an Xbox chat pad device. Disconnect to change this setting."
+                               TextWrapping="Wrap" Style="{StaticResource GhostPadMutedTextStyle}" />
+                    <Button x:Name="SaveChatPadButton" Content="Save chat pad setting" Click="SaveChatPad_Click" IsEnabled="False" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

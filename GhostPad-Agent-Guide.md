@@ -24,6 +24,7 @@ Use this guide when implementing controller automation in another application. I
 - Xbox 360-compatible / XInput profile only in this build.
 - Up to four GhostPad controller configurations.
 - Buttons, two sticks, independent analog triggers, and an eight-direction D-pad.
+- Optional per-controller companion HID keyboard, configured while disconnected. It is a separate system-wide keyboard, not an XInput chat pad or input routed to that controller's game.
 - Persistent configuration separate from a controller's connected state.
 - One exclusive input writer per controller.
 - Captured controller output reports, including XInput rumble.
@@ -142,6 +143,8 @@ static async Task PressAAsync(
 ```
 
 `AcquireAsync` verifies ownership at the broker. A previously observed `HasWriter == false` is not a guarantee that acquisition will succeed.
+
+If explicitly authorized, query or configure the companion keyboard using `IsChatPadEnabledAsync` or `ConfigureChatPadAsync` while disconnected. On a connected enabled controller, `writer.SubmitChatPadAsync(new ChatPadState(Key1: 0x04))` holds HID usage A; submit `default(ChatPadState)` to release it. States contain up to six distinct HID Keyboard/Keypad usages (0x04–0xDD) and modifier bits in `ChatPadModifiers`, not Unicode text. Keyboard layout and focus affect the result. Keyboard and gamepad share the exclusive writer lease, but each submission replaces only its own state. `writer.ResetAsync()` resets the gamepad only; writer release or lease loss attempts to reset both. Do not claim physical chat pad identity, player association, or certified crash recovery.
 
 Dispose the writer **before** the client. Writer disposal resets controls and releases its lease when the connection is healthy. `PressAsync` resets after its delay, including cancellation of that delay.
 
